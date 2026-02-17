@@ -7,13 +7,46 @@
 
 import UIKit
 
-class ViewController: UIViewController {
+class ViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
 
+    @IBOutlet weak var tableView: UITableView!
+    
+    
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Do any additional setup after loading the view.
+        
+        tableView.dataSource = self
+        tableView.delegate = self
     }
 
-
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+            return QuizRepository.shared.topics.count
+    }
+    
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "QuizCell", for: indexPath)
+        
+        let topic = QuizRepository.shared.topics[indexPath.row]
+        
+        cell.textLabel?.text = topic.title
+        cell.detailTextLabel?.text = topic.description
+        cell.imageView?.image = UIImage(named: topic.iconName)
+        
+        return cell
+    }
+    
+    
+    @IBAction func settingsTapped(_ sender: UIBarButtonItem) {
+        let alert = UIAlertController(
+            title: "Settings",
+            message: "Settings go here",
+            preferredStyle: .alert
+        )
+        
+        let okAction = UIAlertAction(title: "OK", style: .default, handler: nil)
+        alert.addAction(okAction)
+        
+        self.present(alert, animated: true, completion: nil)
+    }
 }
 
