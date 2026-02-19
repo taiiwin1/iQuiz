@@ -35,6 +35,16 @@ class ViewController: UIViewController, UITableViewDataSource, UITableViewDelega
         return cell
     }
     
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        let selectedTopic = QuizRepository.shared.topics[indexPath.row]
+        
+        QuizStateManager.shared.reset()
+        QuizStateManager.shared.currentTopic = selectedTopic
+        
+        performSegue(withIdentifier: "ShowQuestion", sender: self)
+        
+        tableView.deselectRow(at: indexPath, animated: true)
+    }
     
     @IBAction func settingsTapped(_ sender: UIBarButtonItem) {
         let alert = UIAlertController(
