@@ -7,15 +7,33 @@
 
 import Foundation
 
-struct QuizTopic {
+struct QuizTopic: Codable {
     let title: String
     let description: String
-    let iconName: String
     let questions: [Question]
+    
+    var iconName: String {
+        switch title {
+        case "Mathematics": return "math-icon"
+        case "Marvel Super Heroes": return "marvel-icon"
+        case "Science!": return "science-icon"
+        default: return "default-icon"
+        }
+    }
+    
+    enum CodingKeys: String, CodingKey {
+        case title
+        case description = "desc"
+        case questions
+    }
 }
 
-struct Question {
+struct Question: Codable {
     let text: String
+    let answer: String
     let answers: [String]
-    let correctAnswerIndex: Int
+    
+    var correctAnswerIndex: Int {
+        return (Int(answer) ?? 1) - 1
+    }
 }
