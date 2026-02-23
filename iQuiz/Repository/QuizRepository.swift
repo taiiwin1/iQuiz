@@ -5,6 +5,8 @@
 //  Created by Tai Nguyen on 2/16/26.
 //
 
+import Foundation
+
 class QuizRepository {
     static let shared = QuizRepository()
     
@@ -32,7 +34,37 @@ class QuizRepository {
         )
     ]
     
+    private var localFileURL: URL {
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return documents.appendingPathComponent("quizzes.json")
+    }
+    
+    func saveToDisk() {
+        do {
+            let data = try JSONEncoder().encode(topics)
+            try data.write(to: localFileURL)
+            print("Successfully saved to disk.")
+        } catch {
+            print("Failed to save to disk: \(error)")
+        }
+    }
+
+    func loadFromDisk() -> Bool {
+        guard FileManager.default.fileExists(atPath: localFileURL.path) else { return false }
+        
+        do {
+            let data = try Data(contentsOf: localFileURL)
+            let decodedTopics = try JSONDecoder().decode([QuizTopic].self, from: data)
+            self.topics = decodedTopics
+            return true
+        } catch {
+            print("Failed to load from disk: \(error)")
+            return false
+        }
+    }
+    
     func updateTopics(with newTopics: [QuizTopic]) {
         self.topics = newTopics
+        self.saveToDisk()
     }
 }

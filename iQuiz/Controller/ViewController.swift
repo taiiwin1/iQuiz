@@ -21,6 +21,12 @@ class ViewController: UIViewController, UITableViewDataSource, UITableViewDelega
         myRefreshControl.attributedTitle = NSAttributedString(string: "Fetching latest quizzes...")
         myRefreshControl.addTarget(self, action: #selector(self.refreshData(_:)), for: .valueChanged)
         tableView.refreshControl = myRefreshControl
+        
+        let didLoadLocal = QuizRepository.shared.loadFromDisk()
+        if didLoadLocal {
+            print("Loaded data from local storage.")
+            self.tableView.reloadData()
+        }
     }
     
     @objc func refreshData(_ sender: Any) {
@@ -34,7 +40,18 @@ class ViewController: UIViewController, UITableViewDataSource, UITableViewDelega
                 QuizRepository.shared.updateTopics(with: newTopics)
                 self.tableView.reloadData()
             case .failure(let error):
-                self.showErrorAlert(message: error.localizedDescription)
+                if !QuizRepository.shared.topics.isEmpty {
+                    let toast = UIAlertController(title: "Offline Mode",
+                                                  message: "Unable to reach server. Using last saved data.",
+                                                  preferredStyle: .actionSheet)
+                    self.present(toast, animated: true)
+                    
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                        toast.dismiss(animated: true)
+                    }
+                } else {
+                    self.showErrorAlert(message: error.localizedDescription)
+                }
             }
         }
     }
@@ -67,24 +84,14 @@ class ViewController: UIViewController, UITableViewDataSource, UITableViewDelega
     }
     
     @IBAction func settingsTapped(_ sender: UIBarButtonItem) {
-        let alert = UIAlertController(title: "Settings", message: "Enter Quiz URL", preferredStyle: .alert)
-        
-        alert.addTextField { textField in
-            let savedURL = UserDefaults.standard.string(forKey: "quiz_url") ?? "http://tednewardsandbox.site44.com/questions.json"
-            textField.text = savedURL
+        guard let settingsUrl = URL(string: UIApplication.openSettingsURLString) else {
+            return
         }
-        
-        let checkAction = UIAlertAction(title: "Check Now", style: .default) { _ in
-            if let urlString = alert.textFields?.first?.text {
-                UserDefaults.standard.set(urlString, forKey: "quiz_url")
-                self.fetchNewQuizzes(from: urlString)
-            }
+        if UIApplication.shared.canOpenURL(settingsUrl) {
+            UIApplication.shared.open(settingsUrl, completionHandler: { (success) in
+                print("Settings opened: \(success)")
+            })
         }
-        
-        alert.addAction(checkAction)
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        
-        present(alert, animated: true)
     }
     
     func fetchNewQuizzes(from urlString: String) {
@@ -95,7 +102,11 @@ class ViewController: UIViewController, UITableViewDataSource, UITableViewDelega
                 self.tableView.reloadData()
                 
             case .failure(let error):
-                self.showErrorAlert(message: error.localizedDescription)
+                if QuizRepository.shared.topics.isEmpty {
+                    self.showErrorAlert(message: "No internet and no local data found.")
+                } else {
+                    print("Network failed, but local data is available: \(error.localizedDescription)")
+                }
             }
         }
     }
